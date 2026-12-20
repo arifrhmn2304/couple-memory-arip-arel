@@ -21,8 +21,9 @@ import { deleteMemoryImage, uploadMemoryImage } from "@/lib/imageUpload";
 const InteractivePickerMap = dynamic(() => import("./InteractivePickerMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-32 bg-slate-950 rounded-2xl flex items-center justify-center text-xs text-sky-400 font-medium animate-pulse border border-sky-500/20">
-      Memuat Peta Interaktif... 🗺️
+    <div className="flex h-48 w-full items-center justify-center gap-2 rounded-2xl border border-sky-300/20 bg-[#040812] text-xs font-medium text-[var(--ink-muted)]">
+      <Loader2 className="h-4 w-4 animate-spin text-sky-300" aria-hidden="true" />
+      Memuat peta interaktif...
     </div>
   ),
 });
@@ -274,7 +275,7 @@ export default function CameraHome({
   };
 
   return (
-    <div className="w-full min-h-[68vh] flex flex-col items-center justify-center my-auto pb-24">
+    <div className="flex w-full flex-col gap-4 pb-4">
       <input
         type="file"
         accept="image/*"
@@ -292,57 +293,138 @@ export default function CameraHome({
         className="hidden"
       />
 
-      {/* JENDELA PREVIEW UTAMA */}
-      <div
-        onClick={() => !previewUrl && captureInputRef.current?.click()}
-        className={`relative w-full aspect-square bg-black rounded-[32px] overflow-hidden shadow-2xl border border-white/10 flex items-center justify-center my-auto ${
-          !previewUrl ? "cursor-pointer active:scale-[0.98] transition-transform" : ""
-        }`}
-      >
-        {!previewUrl ? (
-          <div className="flex flex-col items-center justify-center space-y-4 opacity-60">
-            <div className="w-20 h-20 rounded-full border-2 border-slate-600 flex items-center justify-center bg-slate-800/50">
-              <Camera className="w-8 h-8 text-slate-400" />
-            </div>
-            <p className="text-xs font-medium text-slate-400 tracking-wide">
-              Ketuk untuk Buka Kamera Bawaan HP
-            </p>
-          </div>
-        ) : (
-          <img
-            src={previewUrl}
-            alt="Preview"
-            className={`w-full h-full object-cover transition-transform duration-200 ${
-              isMirrored ? "-scale-x-100" : ""
-            }`}
-          />
+      {/* HEADER HALAMAN */}
+      <div className="flex items-end justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <p className="page-eyebrow">Studio Kenangan</p>
+          <h1 className="page-title">{previewUrl ? "Detail Momen" : "Kamera"}</h1>
+          <p className="page-subtitle">
+            {previewUrl
+              ? "Lengkapi cerita di balik foto ini."
+              : "Ketuk jendela untuk membuka kamera HP."}
+          </p>
+        </div>
+        {!previewUrl && (
+          <span className="badge-aurora shrink-0 gap-1 px-2.5 py-1 text-[10px]">
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            {memories.length} momen
+          </span>
         )}
       </div>
 
-      {/* KONTROL BAWAH KAMERA */}
-      {!previewUrl ? (
-        <div className="w-full flex items-center justify-around pt-4 pb-2">
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="w-12 h-12 rounded-2xl bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center border border-white/10 shadow-lg text-white transition cursor-pointer"
-            title="Pilih dari Galeri"
-          >
-            <ImageIcon className="w-5 h-5 text-sky-400" />
-          </button>
+      {/* JENDELA PREVIEW UTAMA */}
+      <div className="glass-panel specular w-full overflow-hidden rounded-[34px] p-1.5">
+        <div
+          onClick={() => !previewUrl && captureInputRef.current?.click()}
+          role={!previewUrl ? "button" : undefined}
+          tabIndex={!previewUrl ? 0 : undefined}
+          aria-label={!previewUrl ? "Buka kamera bawaan HP" : undefined}
+          onKeyDown={(e) => {
+            if (!previewUrl && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              captureInputRef.current?.click();
+            }
+          }}
+          className={`relative aspect-[4/5] w-full overflow-hidden rounded-[28px] bg-[#040812] ${
+            !previewUrl
+              ? "cursor-pointer transition-transform active:scale-[0.985]"
+              : ""
+          }`}
+        >
+          {!previewUrl ? (
+            <div className="relative flex h-full w-full flex-col items-center justify-center gap-4 overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_0%,rgba(56,189,248,0.22),transparent_65%),radial-gradient(70%_50%_at_80%_100%,rgba(45,212,191,0.16),transparent_70%)]"
+                aria-hidden="true"
+              />
 
-          <button
-            onClick={() => captureInputRef.current?.click()}
-            className="w-20 h-20 rounded-full border-4 border-sky-500 flex items-center justify-center p-1 shadow-2xl active:scale-95 transition cursor-pointer bg-black/20 shadow-sky-500/30"
-          >
-            <div className="w-full h-full bg-white rounded-full hover:bg-slate-200 transition flex items-center justify-center">
-              <Camera className="w-7 h-7 text-slate-800" />
+              <div className="relative flex h-28 w-28 items-center justify-center">
+                <span className="absolute inset-0 rounded-full border border-sky-300/15" />
+                <span className="absolute inset-3 rounded-full border border-sky-300/25" />
+                <span className="absolute inset-6 rounded-full border border-sky-300/40 bg-sky-400/10" />
+                <Camera
+                  className="relative h-8 w-8 text-sky-200"
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="relative text-center">
+                <p className="text-[13px] font-bold text-white">Buka Kamera</p>
+                <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                  atau pilih dari galeri di bawah
+                </p>
+              </div>
+
+              <span className="on-photo relative rounded-full px-3 py-1 text-[10px] font-semibold tracking-wide">
+                Ketuk di mana saja
+              </span>
             </div>
+          ) : (
+            <>
+              <img
+                src={previewUrl}
+                alt="Preview momen"
+                className={`h-full w-full object-cover transition-transform duration-200 ${
+                  isMirrored ? "-scale-x-100" : ""
+                }`}
+              />
+              <div
+                className="photo-scrim pointer-events-none absolute inset-x-0 bottom-0 h-24"
+                aria-hidden="true"
+              />
+              <span className="on-photo absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-bold">
+                Pratinjau
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMirrorImage();
+                }}
+                disabled={isSaving}
+                aria-label="Balik foto (mirror)"
+                title="Mirror Foto"
+                className="on-photo absolute right-3 top-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FlipHorizontal className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {!previewUrl ? (
+        /* KONTROL KAMERA */
+        <div className="flex items-center justify-between gap-3 px-2 pt-1">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Pilih foto dari galeri"
+            title="Pilih dari Galeri"
+            className="glass-panel flex h-14 w-14 cursor-pointer items-center justify-center rounded-[22px] text-sky-200 transition active:scale-95"
+          >
+            <ImageIcon className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <button
+            type="button"
+            onClick={() => captureInputRef.current?.click()}
+            aria-label="Buka kamera"
+            title="Buka Kamera"
+            className="flex h-[78px] w-[78px] cursor-pointer items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-sky-300 to-teal-300 p-[3px] shadow-[0_18px_36px_-12px_rgba(56,189,248,0.8)] transition active:scale-95"
+          >
+            <span className="flex h-full w-full items-center justify-center rounded-full bg-[#06101f]/90">
+              <Camera className="h-7 w-7 text-sky-100" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onNavigateTab("calendar")}
-            className="w-12 h-12 rounded-2xl overflow-hidden border-2 border-sky-400/50 bg-slate-800 shadow-lg transition active:scale-95 cursor-pointer relative group flex items-center justify-center"
+            aria-label="Lihat riwayat di kalender"
             title="Lihat Riwayat"
+            className="glass-panel relative h-14 w-14 cursor-pointer overflow-hidden rounded-[22px] transition active:scale-95"
           >
             {memories.length > 0 && memories[0].imageUrl ? (
               <>
@@ -350,79 +432,84 @@ export default function CameraHome({
                   src={memories[0].imageUrl}
                   alt="Riwayat"
                   loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                  className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-black/20" />
+                <span className="absolute inset-0 bg-black/25" aria-hidden="true" />
               </>
             ) : (
-              <Calendar className="w-5 h-5 text-sky-400" />
+              <span className="flex h-full w-full items-center justify-center text-sky-200">
+                <Calendar className="h-5 w-5" aria-hidden="true" />
+              </span>
             )}
           </button>
         </div>
       ) : (
-        <div className="w-full space-y-3 mt-4 pt-2 pb-2 animate-in fade-in duration-200 bg-slate-900/90 backdrop-blur-xl p-4 rounded-3xl border border-sky-500/20 shadow-xl">
-          <div className="flex justify-between items-center">
-            <span className="text-[11px] font-bold text-slate-300">Pengaturan Foto</span>
-            <button
-              type="button"
-              onClick={handleMirrorImage}
-              disabled={isSaving}
-              className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 transition cursor-pointer shadow disabled:opacity-50 ${
-                isMirrored
-                  ? "bg-sky-500/20 border-sky-400/50 text-sky-300"
-                  : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-sky-400"
-              }`}
-            >
-              <FlipHorizontal className="w-3.5 h-3.5" /> Mirror Foto
-            </button>
-          </div>
-
+        /* FORM DETAIL MOMEN */
+        <div className="glass-panel specular w-full space-y-3.5 rounded-[30px] p-4">
           <div>
-            <label className="text-[11px] font-bold text-slate-300 block mb-1">
-              Tanggal Kenangan <span className="text-red-400">*</span>
+            <label
+              htmlFor="memory-date"
+              className="mb-1.5 block text-[11px] font-bold text-[var(--ink-soft)]"
+            >
+              Tanggal Kenangan <span className="text-rose-300">*</span>
             </label>
             <div className="relative flex items-center">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Calendar
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+                aria-hidden="true"
+              />
               <input
+                id="memory-date"
                 type="date"
                 value={customDate}
                 onChange={(e) => setCustomDate(e.target.value)}
                 disabled={isSaving}
-                className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white shadow-inner disabled:opacity-60"
+                className="field-base pl-10 text-[13px]"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-300 block mb-1">
-              Cerita Momen <span className="text-red-400">*</span>
+            <label
+              htmlFor="memory-caption"
+              className="mb-1.5 block text-[11px] font-bold text-[var(--ink-soft)]"
+            >
+              Cerita Momen <span className="text-rose-300">*</span>
             </label>
             <input
+              id="memory-caption"
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               disabled={isSaving}
               placeholder="Tulis kenangan manis hari ini..."
-              className="w-full bg-slate-950 text-white text-xs px-3.5 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 shadow-inner disabled:opacity-60"
+              className="field-base text-[13px]"
             />
           </div>
 
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-[11px] font-bold text-slate-300">
-                Nama Tempat / Lokasi <span className="text-red-400">*</span>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="memory-location"
+                className="text-[11px] font-bold text-[var(--ink-soft)]"
+              >
+                Nama Tempat / Lokasi <span className="text-rose-300">*</span>
               </label>
               {coords && (
-                <span className="text-[10px] bg-emerald-950 text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                  <Lock className="w-3 h-3" /> Pin Terkunci
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                  <Lock className="h-3 w-3" aria-hidden="true" /> Pin Terkunci
                 </span>
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="relative flex items-center">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <MapPin
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
                 <input
+                  id="memory-location"
                   type="text"
                   placeholder="Contoh: Pantai Padang"
                   value={locationName}
@@ -434,15 +521,15 @@ export default function CameraHome({
                       handleSearchLocation();
                     }
                   }}
-                  className="w-full text-xs pl-9 pr-16 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white placeholder:text-slate-500 shadow-inner disabled:opacity-60"
+                  className="field-base pl-10 pr-[76px] text-[13px]"
                 />
                 <button
                   type="button"
                   onClick={handleSearchLocation}
                   disabled={isSearching || isSaving || !locationName.trim()}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-sky-500/20 text-sky-400 px-2.5 py-1 rounded-lg text-[10px] font-bold hover:bg-sky-500/40 transition disabled:opacity-50 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 flex h-9 -translate-y-1/2 cursor-pointer items-center rounded-full border border-sky-300/25 bg-sky-400/15 px-3 text-[10px] font-bold text-sky-100 transition hover:bg-sky-400/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {isSearching ? "Mencari.." : "Cari"}
+                  {isSearching ? "Mencari..." : "Cari"}
                 </button>
               </div>
 
@@ -451,33 +538,37 @@ export default function CameraHome({
                   type="button"
                   onClick={handleGetCurrentLocation}
                   disabled={isGettingGPS || isSaving}
-                  className={`py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-sm border cursor-pointer disabled:opacity-50 ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
                     coords && !showMapPicker
-                      ? "bg-emerald-950 border-emerald-500/40 text-emerald-300"
-                      : "bg-sky-950/80 hover:bg-sky-900 border-sky-500/40 text-sky-300"
+                      ? "border-emerald-300/35 bg-emerald-400/10 text-emerald-200"
+                      : "border-sky-300/30 bg-sky-400/10 text-sky-100 hover:bg-sky-400/15"
                   }`}
                 >
-                  <Navigation className={`w-3.5 h-3.5 ${isGettingGPS ? "animate-spin" : ""}`} />
-                  {isGettingGPS ? "GPS..." : "🎯 GPS HP"}
+                  <Navigation
+                    className={`h-3.5 w-3.5 ${isGettingGPS ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {isGettingGPS ? "Mencari GPS..." : "GPS HP"}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowMapPicker(!showMapPicker)}
                   disabled={isSaving}
-                  className={`py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer border disabled:opacity-50 ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
                     showMapPicker
-                      ? "bg-sky-500 text-white border-sky-400 shadow-sky-500/30"
-                      : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
+                      ? "border-transparent bg-gradient-to-r from-sky-300 to-teal-300 text-[#041018]"
+                      : "border-white/10 bg-white/5 text-[var(--ink-soft)] hover:bg-white/10"
                   }`}
                 >
-                  {showMapPicker ? "Tutup Peta" : "📍 Cari di Peta"}
+                  <Map className="h-3.5 w-3.5" aria-hidden="true" />
+                  {showMapPicker ? "Tutup Peta" : "Cari di Peta"}
                 </button>
               </div>
             </div>
 
             {showMapPicker && (
-              <div className="mt-2 rounded-2xl overflow-hidden border border-sky-500/30">
+              <div className="mt-2.5 overflow-hidden rounded-[22px] border border-sky-300/25">
                 <InteractivePickerMap onSelectCoords={handleSelectCoordsFromMap} />
               </div>
             )}
@@ -493,7 +584,7 @@ export default function CameraHome({
                 setCustomDate(getTodayLocalStr());
                 setShowMapPicker(false);
               }}
-              className="py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
+              className="btn-ghost min-h-12 w-full px-3 text-xs"
             >
               Ulangi / Ganti Foto
             </button>
@@ -501,20 +592,16 @@ export default function CameraHome({
               type="button"
               onClick={handleSaveCapturedMemory}
               disabled={!isFormValid || isSaving}
-              className={`py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
-                isFormValid && !isSaving
-                  ? "bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/30 border-sky-400/40 hover:opacity-90 cursor-pointer"
-                  : "bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-70"
-              }`}
+              className="btn-primary min-h-12 w-full px-3 text-xs"
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>Mengunggah...</span>
                 </>
               ) : isFormValid ? (
                 <>
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>Simpan Momen</span>
                 </>
               ) : (

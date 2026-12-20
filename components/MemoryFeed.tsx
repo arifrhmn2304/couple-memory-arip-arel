@@ -12,6 +12,7 @@ import {
   Download,
   Trash2,
   AlertTriangle,
+  Images,
 } from "lucide-react";
 import { MemoryItem } from "./AddMemoryModal";
 
@@ -86,6 +87,27 @@ function parseIndonesianDate(dateStr?: string): number {
 
   const parsed = Date.parse(dateStr);
   return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function FeedHeader({ count }: { count: number }) {
+  return (
+    <div className="flex items-end justify-between gap-3 px-1">
+      <div className="min-w-0">
+        <p className="page-eyebrow">Arsip Kenangan</p>
+        <h1 className="page-title">Kenangan Kita</h1>
+        <p className="page-subtitle">
+          {count > 0
+            ? `${count} momen tersimpan · tahan foto untuk menghapus`
+            : "Momen kalian berdua akan muncul di sini."}
+        </p>
+      </div>
+      {count > 0 && (
+        <span className="badge-aurora shrink-0 px-2.5 py-1 text-[10px]">
+          {count} momen
+        </span>
+      )}
+    </div>
+  );
 }
 
 export default function MemoryFeed({
@@ -183,14 +205,18 @@ export default function MemoryFeed({
 
   if (sortedMemories.length === 0) {
     return (
-      <div className="w-full pb-24 space-y-4">
-        <div className="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-dashed border-sky-500/30 text-center space-y-3 h-[60vh] flex flex-col items-center justify-center shadow-2xl">
-          <span className="text-5xl animate-bounce">📸</span>
+      <div className="w-full space-y-4 pb-8">
+        <FeedHeader count={0} />
+        <div className="glass-card flex h-[52vh] flex-col items-center justify-center gap-3 rounded-[30px] border-dashed px-8 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/25 bg-sky-400/10 text-sky-200">
+            <Images className="h-6 w-6" aria-hidden="true" />
+          </span>
           <h4 className="text-sm font-bold text-white">
             Belum Ada Momen Tersimpan
           </h4>
-          <p className="text-xs text-slate-400 max-w-[260px]">
-            Gunakan kamera di bawah untuk mengabadikan kenangan kencan kalian!
+          <p className="max-w-[250px] text-[11px] leading-relaxed text-[var(--ink-muted)]">
+            Tekan tombol kamera di tengah untuk mengabadikan kenangan kencan
+            kalian.
           </p>
         </div>
       </div>
@@ -199,7 +225,9 @@ export default function MemoryFeed({
 
   return (
     <>
-      <div className="w-full pb-24 space-y-6">
+      <div className="w-full space-y-5 pb-4">
+        <FeedHeader count={sortedMemories.length} />
+
         {sortedMemories.map((item, idx) => (
           <div
             key={item.id}
@@ -211,7 +239,7 @@ export default function MemoryFeed({
             onMouseUp={cancelLongPress}
             onMouseLeave={cancelLongPress}
             onContextMenu={(e) => e.preventDefault()}
-            className="w-full space-y-2 group select-none"
+            className="group w-full select-none"
           >
             <div
               onClick={() => {
@@ -221,41 +249,71 @@ export default function MemoryFeed({
                 }
                 setActiveMemory(item);
               }}
-              className="relative w-full aspect-square bg-slate-900 rounded-[32px] overflow-hidden shadow-2xl shadow-sky-950/50 cursor-pointer border border-white/10"
+              role="button"
+              tabIndex={0}
+              aria-label={`Buka kenangan di ${item.location}, ${item.date}`}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveMemory(item);
+                }
+              }}
+              className={`relative w-full cursor-pointer overflow-hidden border border-white/10 bg-[#040812] ${
+                idx === 0
+                  ? "aspect-[4/5] rounded-[34px] shadow-[0_34px_80px_-34px_rgba(2,8,23,0.98)]"
+                  : "aspect-[4/5] rounded-[30px] shadow-[0_24px_60px_-34px_rgba(2,8,23,0.95)]"
+              }`}
             >
               <img
                 src={item.imageUrl}
                 alt={item.caption}
                 loading={idx < 2 ? "eager" : "lazy"}
                 decoding="async"
-                className="w-full h-full object-cover transition-transform duration-700 hover:scale-105 pointer-events-none"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
 
-              <div className="absolute bottom-3 right-3 z-20 bg-black/45 backdrop-blur-md px-3 py-1 rounded-full text-white/90 text-[10px] font-medium flex items-center gap-1.5 shadow-lg border border-white/10 pointer-events-none">
-                <Maximize2 className="w-3 h-3 text-sky-400" />
-                <span>Ketuk Foto</span>
-              </div>
-            </div>
+              <div
+                className="photo-scrim pointer-events-none absolute inset-x-0 bottom-0 h-[58%]"
+                aria-hidden="true"
+              />
 
-            <div className="px-2 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-sky-400 min-w-0">
-                  <MapPin className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{item.location}</span>
+              {idx === 0 && (
+                <span className="on-photo absolute left-3.5 top-3.5 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-sky-100">
+                  Terbaru
+                </span>
+              )}
+
+              <span
+                className="on-photo pointer-events-none absolute right-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full"
+                aria-hidden="true"
+              >
+                <Maximize2 className="h-3.5 w-3.5 text-sky-200" />
+              </span>
+
+              <div className="absolute inset-x-0 bottom-0 z-10 space-y-2 p-4">
+                <div className="flex items-center gap-1.5 overflow-hidden">
+                  <span className="on-photo flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-white">
+                    <MapPin className="h-3 w-3 shrink-0 text-sky-300" aria-hidden="true" />
+                    <span className="truncate">{item.location}</span>
+                  </span>
+                  <span className="on-photo flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-white/90">
+                    <Calendar className="h-2.5 w-2.5 text-sky-300" aria-hidden="true" />
+                    <span>{item.date}</span>
+                  </span>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] text-slate-400 shrink-0">
-                  <Calendar className="w-2.5 h-2.5 text-slate-500" />
-                  <span>{item.date}</span>
-                </div>
+                <p
+                  className={`line-clamp-2 font-semibold leading-snug text-white ${
+                    idx === 0 ? "text-[15px]" : "text-[13px]"
+                  }`}
+                >
+                  {item.caption}
+                </p>
               </div>
-              <p className="text-xs text-slate-300 font-normal leading-relaxed">
-                {item.caption}
-              </p>
             </div>
           </div>
         ))}
 
-        <div className="h-12 w-full shrink-0 pointer-events-none" />
+        <div className="pointer-events-none h-6 w-full shrink-0" />
       </div>
 
       {isMounted &&
@@ -267,22 +325,23 @@ export default function MemoryFeed({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-[9999] bg-slate-950/95 backdrop-blur-2xl flex flex-col justify-between p-6 overflow-hidden"
+                className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-hidden bg-[#02040c]/95 p-5 backdrop-blur-2xl"
               >
-                <div className="flex items-center justify-between w-full max-w-md mx-auto pt-2 px-2 z-10">
+                <div className="z-10 mx-auto flex w-full max-w-md items-center justify-between gap-2 px-1 pt-3">
                   <button
                     type="button"
                     onClick={() => setActiveMemory(null)}
-                    className="text-white bg-slate-800/80 hover:bg-slate-700 p-3 rounded-full transition shadow-xl border border-slate-700 cursor-pointer"
+                    aria-label="Tutup"
+                    className="on-photo flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="h-5 w-5" aria-hidden="true" />
                   </button>
 
-                  <div className="text-center">
-                    <p className="text-[11px] text-slate-400 font-semibold">
+                  <div className="min-w-0 text-center">
+                    <p className="truncate text-[11px] font-semibold text-sky-200">
                       {activeMemory.location}
                     </p>
-                    <h4 className="text-sm font-bold text-white tracking-wide">
+                    <h4 className="truncate text-sm font-bold tracking-wide text-white">
                       {activeMemory.date}
                     </h4>
                   </div>
@@ -290,14 +349,15 @@ export default function MemoryFeed({
                   <button
                     type="button"
                     onClick={() => handleDownload(activeMemory.imageUrl)}
-                    className="text-white bg-slate-800/80 hover:bg-slate-700 p-3 rounded-full transition shadow-xl border border-slate-700 cursor-pointer"
+                    aria-label="Simpan ke galeri"
                     title="Simpan ke Galeri"
+                    className="on-photo flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
                   >
-                    <Download className="w-5 h-5 text-sky-400" />
+                    <Download className="h-5 w-5 text-sky-200" aria-hidden="true" />
                   </button>
                 </div>
 
-                <div className="relative flex-1 flex items-center justify-center p-2 max-w-lg mx-auto w-full">
+                <div className="relative mx-auto flex w-full max-w-lg flex-1 items-center justify-center p-2">
                   <motion.div
                     key={activeMemory.id}
                     initial={{ scale: 0.85, opacity: 0 }}
@@ -308,16 +368,16 @@ export default function MemoryFeed({
                     dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
                     dragElastic={0.4}
                     onDragEnd={handleDragEnd}
-                    className="relative w-full max-h-[80vh] rounded-[36px] overflow-hidden shadow-2xl border border-white/10 flex items-center justify-center bg-black cursor-grab active:cursor-grabbing touch-none"
+                    className="relative flex max-h-[80vh] w-full cursor-grab touch-none items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-black shadow-2xl active:cursor-grabbing"
                   >
                     <img
                       src={activeMemory.imageUrl}
                       alt={activeMemory.caption}
-                      className="w-full h-auto max-h-[80vh] object-contain pointer-events-none"
+                      className="pointer-events-none h-auto max-h-[80vh] w-full object-contain"
                     />
 
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[85%] w-fit bg-black/60 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/10 text-center shadow-lg">
-                      <p className="text-xs text-white font-medium break-words">
+                    <div className="on-photo absolute bottom-4 left-1/2 w-fit max-w-[86%] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center">
+                      <p className="break-words text-xs font-medium text-white">
                         {activeMemory.caption}
                       </p>
                     </div>
@@ -339,42 +399,45 @@ export default function MemoryFeed({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
+                className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#02040c]/75 p-4 backdrop-blur-md"
               >
                 <motion.div
                   initial={{ scale: 0.9, y: 20 }}
                   animate={{ scale: 1, y: 0 }}
                   exit={{ scale: 0.9, y: 20 }}
-                  className="bg-slate-900 border border-red-500/30 w-full max-w-xs rounded-3xl p-5 text-center space-y-4 shadow-2xl shadow-red-950/50"
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-label="Hapus kenangan ini"
+                  className="glass-elevated specular w-full max-w-xs space-y-4 rounded-[30px] p-5 text-center"
                 >
-                  <div className="w-12 h-12 bg-red-950/80 border border-red-500/40 rounded-full flex items-center justify-center mx-auto text-red-400">
-                    <AlertTriangle className="w-6 h-6 animate-pulse" />
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-300/35 bg-rose-400/15 text-rose-300">
+                    <AlertTriangle className="h-6 w-6" aria-hidden="true" />
                   </div>
 
-                  <div className="space-y-1">
-                    <h4 className="font-bold text-white text-sm">
+                  <div className="space-y-1.5">
+                    <h4 className="text-sm font-bold text-white">
                       Hapus Kenangan Ini?
                     </h4>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
                       Momen manis ini akan dihapus permanen dari daftar kenangan
                       kalian.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2">
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setDeleteId(null)}
-                      className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer"
+                      className="btn-ghost min-h-11 w-full px-3 text-xs"
                     >
                       Batal
                     </button>
                     <button
                       type="button"
                       onClick={() => handleConfirmDelete(deleteId)}
-                      className="py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:opacity-90 text-white text-xs font-bold shadow-lg shadow-red-500/25 transition cursor-pointer flex items-center justify-center gap-1"
+                      className="btn-danger min-h-11 w-full px-3 text-xs"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Hapus</span>
                     </button>
                   </div>

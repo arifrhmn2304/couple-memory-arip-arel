@@ -380,6 +380,69 @@
    ============================================================ */
 
 @layer components {
+  /* ---- Page header pattern (satu bahasa untuk semua tab) ---- */
+  .page-eyebrow {
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .page-title {
+    margin-top: 0.25rem;
+    font-size: 1.5rem;
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .page-subtitle {
+    margin-top: 0.35rem;
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .section-label {
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    border: 1px solid var(--glass-line);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--ink-soft);
+    transition: background-color 0.18s ease, transform 0.18s var(--ease-out-soft);
+    cursor: pointer;
+  }
+
+  .icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .icon-btn:disabled {
+    color: var(--ink-faint);
+    background-color: rgba(255, 255, 255, 0.02);
+    cursor: not-allowed;
+    transform: none;
+  }
+
   .text-aurora {
     background-image: linear-gradient(100deg, #7dd3fc 0%, #5eead4 55%, #a5b4fc 100%);
     -webkit-background-clip: text;

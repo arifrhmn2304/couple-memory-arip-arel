@@ -33,40 +33,38 @@ export default function Toast({ message, type, onClose }: ToastProps) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          className="fixed top-5 left-1/2 -translate-x-1/2 z-[100000] w-[90%] max-w-sm pointer-events-none"
+          className="pointer-events-none fixed left-1/2 top-[calc(0.75rem+env(safe-area-inset-top))] z-[100000] w-[92%] max-w-sm -translate-x-1/2"
         >
           <div
-            className={`flex items-center gap-3 p-3.5 rounded-2xl shadow-2xl backdrop-blur-2xl border pointer-events-auto ${
-              !isError
-                ? "bg-slate-900/95 border-sky-500/30 text-white shadow-sky-500/20"
-                : "bg-red-950/95 border-red-500/40 text-red-200 shadow-red-500/20"
+            className={`glass-elevated specular pointer-events-auto flex items-center gap-3 rounded-[24px] p-3 pr-2 ${
+              isError ? "border-rose-300/35" : "border-sky-300/30"
             }`}
           >
             <div
-              className={`p-2 rounded-xl shrink-0 ${
-                !isError
-                  ? "bg-sky-500/20 text-sky-400 border border-sky-500/30"
-                  : "bg-red-500/20 text-red-400 border border-red-500/30"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${
+                isError
+                  ? "border-rose-300/30 bg-rose-400/15 text-rose-300"
+                  : "border-sky-300/30 bg-sky-400/15 text-sky-300"
               }`}
             >
-              {!isError ? (
-                <CheckCircle2 className="w-5 h-5" />
+              {isError ? (
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <AlertCircle className="w-5 h-5" />
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               )}
             </div>
 
-            <p className="text-xs font-semibold flex-1 tracking-wide">
+            <p className="flex-1 text-xs font-semibold leading-snug tracking-wide text-[var(--ink)]">
               {message}
             </p>
 
             <button
               type="button"
               onClick={onClose}
-              className="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer shrink-0"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] transition hover:bg-white/10 hover:text-white"
               aria-label="Tutup notifikasi"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </motion.div>

@@ -11,6 +11,7 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { MapPin } from "lucide-react";
 
 const DEFAULT_PADANG = { lat: -0.9471, lng: 100.4172 };
 
@@ -19,31 +20,31 @@ const customPinIcon = L.divIcon({
   html: `
     <div style="
       position: relative;
-      width: 26px;
-      height: 26px;
+      width: 34px;
+      height: 34px;
       display: flex;
       align-items: center;
       justify-content: center;
     ">
       <div style="
         position: absolute;
-        width: 26px;
-        height: 26px;
+        inset: 0;
         border-radius: 50%;
-        background: rgba(56, 189, 248, 0.35);
+        background: rgba(56, 189, 248, 0.28);
+        border: 1px solid rgba(125, 211, 252, 0.45);
       "></div>
       <div style="
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
-        background: #0ea5e9;
-        border: 2.5px solid #ffffff;
-        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.7);
+        background: linear-gradient(135deg, #7dd3fc, #5eead4);
+        border: 2.5px solid #050816;
+        box-shadow: 0 4px 14px rgba(56, 189, 248, 0.75);
       "></div>
     </div>
   `,
-  iconSize: [26, 26],
-  iconAnchor: [13, 13],
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
 });
 
 interface InteractivePickerMapProps {
@@ -133,22 +134,22 @@ export default function InteractivePickerMap({
   };
 
   return (
-    <div className="space-y-2 p-2 bg-slate-900/60">
-      <div>
-        <input
-          type="text"
-          placeholder="Nama jalan/tempat (opsional)"
-          value={placeNameInput}
-          onChange={(e) => setPlaceNameInput(e.target.value)}
-          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white placeholder:text-slate-400 shadow-inner"
-        />
-      </div>
+    <div className="space-y-2.5 bg-[#040812]/70 p-2.5">
+      <input
+        type="text"
+        placeholder="Nama jalan/tempat (opsional)"
+        aria-label="Nama jalan atau tempat (opsional)"
+        value={placeNameInput}
+        onChange={(e) => setPlaceNameInput(e.target.value)}
+        className="field-base text-xs"
+      />
 
-      <p className="text-[10px] text-sky-300 font-semibold text-center bg-sky-950/60 py-1 px-2 rounded-lg border border-sky-500/20">
-        👉 Klik di peta untuk tancap pin 📍 presisi
+      <p className="flex items-center justify-center gap-1.5 rounded-full border border-sky-300/20 bg-sky-400/10 px-2 py-1.5 text-center text-[10px] font-semibold text-sky-100">
+        <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+        Ketuk peta untuk menaruh pin presisi
       </p>
 
-      <div className="w-full h-56 rounded-2xl overflow-hidden border border-sky-500/30 relative bg-slate-950 shadow-inner z-0">
+      <div className="relative z-0 h-60 w-full overflow-hidden rounded-[20px] border border-sky-300/25 bg-[#040812]">
         <MapContainer
           center={[pinnedCoords.lat, pinnedCoords.lng]}
           zoom={initialCoords ? 15 : 14}
@@ -170,21 +171,22 @@ export default function InteractivePickerMap({
           )}
         </MapContainer>
 
-        <div className="absolute top-2 left-2 right-2 z-[400] bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-xl border border-sky-500/30 text-center shadow-md pointer-events-none">
-          <p className="text-[10px] text-sky-300 font-bold">
+        <div className="pointer-events-none absolute left-2.5 right-2.5 top-2.5 z-[400] flex justify-center">
+          <div className="on-photo rounded-full px-3 py-1 text-[10px] font-bold">
             {isPinned
-              ? `📍 Pin: ${pinnedCoords.lat.toFixed(4)}, ${pinnedCoords.lng.toFixed(4)}`
-              : "👇 Sentuh di peta untuk pasang pin"}
-          </p>
+              ? `Pin: ${pinnedCoords.lat.toFixed(4)}, ${pinnedCoords.lng.toFixed(4)}`
+              : "Sentuh peta untuk memasang pin"}
+          </div>
         </div>
 
-        <div className="absolute bottom-2 left-2 right-2 z-[400]">
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 z-[400]">
           <button
             type="button"
             onClick={handleLockLocation}
-            className="w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-95 text-white font-bold py-2 px-3 rounded-xl text-xs shadow-lg transition cursor-pointer border border-sky-400/30"
+            className="btn-primary min-h-11 w-full px-3 text-xs"
           >
-            📌 Kunci Posisi Pin Ini
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            Kunci Posisi Pin Ini
           </button>
         </div>
       </div>

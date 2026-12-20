@@ -21,8 +21,9 @@ import { deleteMemoryImage, uploadMemoryImage } from "@/lib/imageUpload";
 const InteractivePickerMap = dynamic(() => import("./InteractivePickerMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-48 bg-slate-950 rounded-2xl flex items-center justify-center text-xs text-sky-400 font-medium animate-pulse border border-sky-500/20">
-      Memuat Peta Interaktif... 🗺️
+    <div className="flex h-48 w-full items-center justify-center gap-2 rounded-2xl border border-sky-300/20 bg-[#040812] text-xs font-medium text-[var(--ink-muted)]">
+      <Loader2 className="h-4 w-4 animate-spin text-sky-300" aria-hidden="true" />
+      Memuat peta interaktif...
     </div>
   ),
 });
@@ -296,55 +297,71 @@ export default function AddMemoryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md flex justify-center items-end p-0">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#02040c]/80 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 100 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="bg-slate-900 border-t border-sky-500/30 text-white w-full max-w-sm rounded-t-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl shadow-sky-950/80"
+        transition={{ type: "spring", damping: 28, stiffness: 320 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tambah Memory Kita"
+        className="glass-elevated specular relative flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[34px] text-[var(--ink)]"
       >
-        <div className="w-12 h-1.5 bg-slate-700 rounded-full mx-auto -mt-1 mb-1" />
+        <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-white/25" aria-hidden="true" />
 
-        <div className="flex justify-between items-center border-b border-slate-800 pb-2.5 sticky top-0 bg-slate-900 z-10">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-sky-400 animate-pulse" />
-            <h3 className="font-bold text-white text-sm">Tambah Memory Kita</h3>
+        <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-3 pt-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/15 text-sky-200">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-extrabold text-white">Tambah Memory Kita</h3>
+              <p className="truncate text-[10px] text-[var(--ink-muted)]">Simpan momen baru ke arsip berdua</p>
+            </div>
           </div>
           <button
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-full hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+            aria-label="Tutup"
+            className="icon-btn h-10 w-10 shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <form className="space-y-3.5" onSubmit={handleSubmit}>
+        <form
+          className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          onSubmit={handleSubmit}
+        >
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-bold text-slate-200">
-                Foto Memory <span className="text-red-400">*</span>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor="modal-memory-photo" className="text-[11px] font-bold text-[var(--ink-soft)]">
+                Foto Memory <span className="text-rose-300">*</span>
               </label>
               {previewUrl && (
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={handleMirrorImage}
-                  className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
+                  className={`flex min-h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-[10px] font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
                     isMirrored
-                      ? "bg-sky-500/20 border-sky-400/50 text-sky-300"
-                      : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-sky-400"
+                      ? "border-sky-300/45 bg-sky-400/20 text-sky-100"
+                      : "border-white/10 bg-white/5 text-sky-200 hover:bg-white/10"
                   }`}
                 >
-                  <FlipHorizontal className="w-3.5 h-3.5" /> Mirror Foto
+                  <FlipHorizontal className="h-3.5 w-3.5" aria-hidden="true" /> Mirror Foto
                 </button>
               )}
             </div>
 
-            <label className="relative border-2 border-dashed border-sky-500/30 rounded-2xl p-2 text-center hover:border-sky-400 transition cursor-pointer bg-slate-950 flex flex-col items-center justify-center min-h-[130px] max-h-[200px] overflow-hidden">
+            <label
+              htmlFor="modal-memory-photo"
+              className="relative flex min-h-[150px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-sky-300/30 bg-[#040812] transition hover:border-sky-300/60"
+            >
               <input
+                id="modal-memory-photo"
                 type="file"
                 accept="image/*,.heic,.HEIC"
                 disabled={isSaving}
@@ -355,55 +372,65 @@ export default function AddMemoryModal({
                 <img
                   src={previewUrl}
                   alt="Preview"
-                  className={`w-full h-36 object-cover rounded-xl transition-transform duration-200 ${
+                  className={`h-44 w-full object-cover transition-transform duration-200 ${
                     isMirrored ? "-scale-x-100" : ""
                   }`}
                 />
               ) : (
-                <div className="py-3 flex flex-col items-center">
-                  <Camera className="w-7 h-7 text-sky-400 mb-1" />
-                  <p className="text-xs font-bold text-sky-400">Pilih foto dari HP</p>
-                  <p className="text-[10px] text-slate-400">Format JPG, PNG, WEBP, HEIC</p>
+                <div className="flex flex-col items-center px-4 py-6 text-center">
+                  <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-300/25 bg-sky-400/10 text-sky-200">
+                    <Camera className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <p className="text-xs font-bold text-sky-100">Pilih foto dari HP</p>
+                  <p className="mt-1 text-[10px] text-[var(--ink-muted)]">Format JPG, PNG, WEBP, HEIC</p>
                 </div>
               )}
             </label>
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-200 block mb-1">
-              Tanggal Kenangan <span className="text-red-400">*</span>
+            <label htmlFor="modal-memory-date" className="mb-1.5 block text-[11px] font-bold text-[var(--ink-soft)]">
+              Tanggal Kenangan <span className="text-rose-300">*</span>
             </label>
             <div className="relative flex items-center">
-              <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Calendar
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+                aria-hidden="true"
+              />
               <input
+                id="modal-memory-date"
                 type="date"
                 value={customDate}
                 disabled={isSaving}
                 onChange={(e) => setCustomDate(e.target.value)}
-                className="w-full text-xs pl-9 pr-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white shadow-inner disabled:opacity-60"
+                className="field-base pl-10 text-[13px]"
               />
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">
-              *Ubah tanggal ini jika kamu baru meng-upload foto kenangan hari sebelumnya.
+            <p className="mt-1.5 text-[10px] leading-relaxed text-[var(--ink-muted)]">
+              Ubah tanggal ini jika kamu mengunggah foto kenangan dari hari sebelumnya.
             </p>
           </div>
 
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-bold text-slate-200">
-                Nama Tempat / Lokasi <span className="text-red-400">*</span>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor="modal-memory-location" className="text-[11px] font-bold text-[var(--ink-soft)]">
+                Nama Tempat / Lokasi <span className="text-rose-300">*</span>
               </label>
               {coords && (
-                <span className="text-[10px] bg-emerald-950 text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                  <Lock className="w-3 h-3" /> Pin Terkunci
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                  <Lock className="h-3 w-3" aria-hidden="true" /> Pin Terkunci
                 </span>
               )}
             </div>
 
             <div className="space-y-2">
               <div className="relative flex items-center">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <MapPin
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
                 <input
+                  id="modal-memory-location"
                   type="text"
                   placeholder="Ketik lokasi... (contoh: Jam Gadang)"
                   value={locationName}
@@ -415,16 +442,15 @@ export default function AddMemoryModal({
                       handleSearchLocation();
                     }
                   }}
-                  className="w-full text-xs pl-9 pr-16 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white placeholder:text-slate-400 shadow-inner disabled:opacity-60"
+                  className="field-base pl-10 pr-[76px] text-[13px]"
                 />
-
                 <button
                   type="button"
                   onClick={handleSearchLocation}
                   disabled={isSearching || isSaving || !locationName.trim()}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-sky-500/20 text-sky-400 px-2.5 py-1.5 rounded-lg text-[10px] font-bold hover:bg-sky-500/40 transition disabled:opacity-50 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 flex h-9 -translate-y-1/2 cursor-pointer items-center rounded-full border border-sky-300/25 bg-sky-400/15 px-3 text-[10px] font-bold text-sky-100 transition hover:bg-sky-400/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {isSearching ? "Mencari.." : "Cari"}
+                  {isSearching ? "Mencari..." : "Cari"}
                 </button>
               </div>
 
@@ -433,68 +459,72 @@ export default function AddMemoryModal({
                   type="button"
                   onClick={handleGetCurrentLocation}
                   disabled={isGettingGPS || isSaving}
-                  className={`py-2 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-sm border cursor-pointer disabled:opacity-50 ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
                     coords && !showMapPicker
-                      ? "bg-emerald-950 border-emerald-500/40 text-emerald-300"
-                      : "bg-sky-950/80 hover:bg-sky-900 border-sky-500/40 text-sky-300"
+                      ? "border-emerald-300/35 bg-emerald-400/10 text-emerald-200"
+                      : "border-sky-300/30 bg-sky-400/10 text-sky-100 hover:bg-sky-400/15"
                   }`}
                 >
-                  <Navigation className={`w-3.5 h-3.5 ${isGettingGPS ? "animate-spin" : ""}`} />
-                  {isGettingGPS ? "GPS..." : "🎯 GPS HP"}
+                  <Navigation
+                    className={`h-3.5 w-3.5 ${isGettingGPS ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {isGettingGPS ? "Mencari GPS..." : "GPS HP"}
                 </button>
 
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setShowMapPicker(!showMapPicker)}
-                  className={`py-2 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer border disabled:opacity-50 ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
                     showMapPicker
-                      ? "bg-sky-500 text-white border-sky-400 shadow-sky-500/30"
-                      : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
+                      ? "border-transparent bg-gradient-to-r from-sky-300 to-teal-300 text-[#041018]"
+                      : "border-white/10 bg-white/5 text-[var(--ink-soft)] hover:bg-white/10"
                   }`}
                 >
-                  {showMapPicker ? "Tutup Peta" : "📍 Cari di Peta"}
+                  <Map className="h-3.5 w-3.5" aria-hidden="true" />
+                  {showMapPicker ? "Tutup Peta" : "Cari di Peta"}
                 </button>
               </div>
             </div>
 
             {showMapPicker && (
-              <div className="mt-2 rounded-2xl overflow-hidden border border-sky-500/30">
+              <div className="mt-2.5 overflow-hidden rounded-[22px] border border-sky-300/25">
                 <InteractivePickerMap onSelectCoords={handleSelectCoordsFromMap} />
               </div>
             )}
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-200 block mb-1">
-              Cerita Memory <span className="text-red-400">*</span>
+            <label htmlFor="modal-memory-caption" className="mb-1.5 block text-[11px] font-bold text-[var(--ink-soft)]">
+              Cerita Memory <span className="text-rose-300">*</span>
             </label>
             <textarea
+              id="modal-memory-caption"
               rows={3}
               placeholder="Tulis kenangan manis hari ini..."
               value={caption}
               disabled={isSaving}
               onChange={(e) => setCaption(e.target.value)}
-              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white placeholder:text-slate-400 shadow-inner disabled:opacity-60"
+              className="field-base resize-none text-[13px] leading-relaxed"
             />
           </div>
 
           <button
             type="submit"
             disabled={!isFormValid || isSaving}
-            className={`w-full font-bold py-3 rounded-xl text-xs shadow-lg transition duration-300 border flex items-center justify-center gap-1.5 ${
-              isFormValid && !isSaving
-                ? "bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-sky-500/25 border-sky-400/40 cursor-pointer active:scale-95"
-                : "bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-70"
-            }`}
+            className="btn-primary min-h-12 w-full px-4 text-xs"
           >
             {isSaving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 <span>Mengunggah Foto...</span>
               </>
             ) : isFormValid ? (
-              "⚡ Simpan Memory"
+              <>
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Simpan Memory</span>
+              </>
             ) : (
               "Lengkapi Semua Data Terlebih Dahulu"
             )}

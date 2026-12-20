@@ -287,11 +287,37 @@ export default function CalendarTimeline({
   const currentMonth = today.getMonth();
   const currentDayNum = today.getDate();
 
+  const coasterPaths = [
+    {
+      d: "M40 0 C40 15, 65 15, 65 35 C65 55, 15 55, 15 35 C15 15, 40 25, 40 80",
+      dash: "5 4",
+    },
+    {
+      d: "M40 0 C40 15, 15 15, 15 35 C15 55, 65 55, 65 35 C65 15, 40 25, 40 80",
+      dash: "4 4",
+    },
+    {
+      d: "M40 0 C 70 20, 10 40, 40 40 C 70 40, 10 60, 40 80",
+      dash: "6 3",
+    },
+  ];
+
   return (
     <>
-      {/* HEADER TABS TAHUN (STICKY) */}
-      <div className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl py-2.5 border-b border-sky-500/20 -mx-4 px-4 mb-5 shadow-lg shadow-slate-950/50">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar snap-x">
+      {/* HEADER HALAMAN */}
+      <div className="flex items-end justify-between gap-3 px-1 pb-3">
+        <div className="min-w-0">
+          <p className="page-eyebrow">Linimasa</p>
+          <h1 className="page-title">Kalender Kita</h1>
+          <p className="page-subtitle">
+            {memories.length} momen terabadikan sepanjang perjalanan kita.
+          </p>
+        </div>
+      </div>
+
+      {/* TAB TAHUN (STICKY) */}
+      <div className="sticky top-3 z-30 -mx-1 mb-5 px-1">
+        <div className="glass-pill specular no-scrollbar flex items-center gap-1.5 overflow-x-auto p-1.5">
           {availableYears.map((year) => {
             const count = yearsWithCount.get(year) || 0;
             const isSelected = selectedYear === year;
@@ -300,19 +326,20 @@ export default function CalendarTimeline({
                 key={year}
                 type="button"
                 onClick={() => setSelectedYear(year)}
-                className={`snap-center shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer border ${
+                aria-pressed={isSelected}
+                className={`flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors active:scale-95 ${
                   isSelected
-                    ? "bg-sky-500 text-white shadow-lg shadow-sky-500/35 border-sky-400"
-                    : "bg-slate-900 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200"
+                    ? "bg-gradient-to-r from-sky-300 to-teal-300 text-[#041018] shadow-[0_10px_24px_-12px_rgba(56,189,248,0.85)]"
+                    : "text-[var(--ink-muted)] hover:bg-white/[0.06] hover:text-[var(--ink)]"
                 }`}
               >
                 <span>{year}</span>
                 {count > 0 && (
                   <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none ${
                       isSelected
-                        ? "bg-white/20 text-white"
-                        : "bg-sky-950 text-sky-400"
+                        ? "bg-[#041018]/15 text-[#041018]"
+                        : "bg-sky-400/15 text-sky-200"
                     }`}
                   >
                     {count}
@@ -324,7 +351,7 @@ export default function CalendarTimeline({
         </div>
       </div>
 
-      <div className="w-full pb-32 space-y-6">
+      <div className="w-full space-y-5 pb-6">
         {timelineMonths.map((monthData, monthIndex) => {
           const days = Array.from(
             { length: monthData.daysInMonth },
@@ -333,32 +360,58 @@ export default function CalendarTimeline({
           const isCurrentMonth =
             monthData.monthIndex === currentMonth &&
             monthData.year === currentYear;
+          const monthMomentCount = days.reduce(
+            (total, day) =>
+              total +
+              (memoryByDateKey.get(`${monthData.year}-${monthData.monthIndex}-${day}`)
+                ?.length ?? 0),
+            0
+          );
+          const coaster = coasterPaths[monthIndex % 3];
 
           return (
             <div
               key={`${monthData.year}-${monthData.monthIndex}`}
               className="w-full space-y-4"
             >
-              {/* Kotak Kartu Bulan */}
+              {/* KARTU BULAN */}
               <div
                 ref={isCurrentMonth ? currentMonthRef : null}
-                className="bg-slate-900/95 backdrop-blur-xl rounded-[32px] p-4 sm:p-5 shadow-2xl border border-sky-500/20 relative z-10 w-full overflow-hidden"
+                className="glass-card specular relative z-10 w-full overflow-hidden rounded-[30px] p-4"
               >
-                <div className="mb-4 bg-slate-950/60 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 shadow-[inset_0_2px_4px_rgba(255,255,255,0.06),0_10px_20px_rgba(0,0,0,0.4)] flex items-center justify-between">
-                  <h3 className="text-white font-bold text-sm tracking-wide">
-                    {monthData.title}
-                  </h3>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[15px] font-extrabold tracking-tight text-white">
+                      {monthData.title}
+                    </h3>
+                    <p className="mt-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                      {monthMomentCount > 0
+                        ? `${monthMomentCount} momen di bulan ini`
+                        : "Belum ada momen"}
+                    </p>
+                  </div>
                   {isCurrentMonth && (
-                    <span className="text-[10px] font-bold text-sky-400 bg-sky-950/80 px-2.5 py-0.5 rounded-full border border-sky-500/30">
+                    <span className="badge-aurora shrink-0 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider">
                       Bulan Ini
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-7 gap-2 place-items-center">
+                <div className="mb-1.5 grid grid-cols-7 gap-1.5">
+                  {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((label) => (
+                    <span
+                      key={label}
+                      className="text-center text-[9px] font-bold uppercase tracking-wider text-[var(--ink-faint)]"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-7 place-items-center gap-1.5">
                   {Array.from({ length: monthData.startDayOffset }).map(
                     (_, i) => (
-                      <div key={`empty-${i}`} className="w-full aspect-square" />
+                      <div key={`empty-${i}`} className="aspect-square w-full" />
                     )
                   )}
 
@@ -370,6 +423,7 @@ export default function CalendarTimeline({
 
                     const isPastDayInCurrentMonth =
                       isCurrentMonth && day < currentDayNum;
+                    const isToday = isCurrentMonth && day === currentDayNum;
                     const isPastMonth =
                       monthData.year < currentYear ||
                       (monthData.year === currentYear &&
@@ -378,34 +432,39 @@ export default function CalendarTimeline({
                     return (
                       <div
                         key={day}
-                        className="flex items-center justify-center w-full aspect-square"
+                        className="flex aspect-square w-full items-center justify-center"
                       >
                         {primaryMemory ? (
                           <button
                             type="button"
                             onClick={() => setActiveMemory(primaryMemory)}
-                            className="relative w-full h-full rounded-xl sm:rounded-2xl overflow-hidden border-2 border-sky-400 shadow-lg shadow-sky-500/35 cursor-pointer hover:scale-105 transition-transform z-20 bg-slate-950"
                             title={primaryMemory.date}
+                            aria-label={`Lihat kenangan ${primaryMemory.date}`}
+                            className="relative z-20 h-full w-full cursor-pointer overflow-hidden rounded-[14px] border-2 border-sky-300/80 bg-[#040812] shadow-[0_10px_20px_-10px_rgba(56,189,248,0.65)] transition-transform active:scale-95"
                           >
                             <img
                               src={primaryMemory.imageUrl}
                               alt={primaryMemory.caption || "Memory"}
                               loading="lazy"
                               decoding="async"
-                              className="w-full h-full object-cover"
+                              className="h-full w-full object-cover"
                             />
                             {extraCount > 0 && (
-                              <span className="absolute bottom-0 right-0 bg-sky-600 text-white text-[8px] font-black px-1 rounded-tl-md leading-tight">
+                              <span className="absolute bottom-0 right-0 rounded-tl-md bg-[#041018]/85 px-1.5 text-[8px] font-extrabold leading-[15px] text-sky-100">
                                 +{extraCount}
                               </span>
                             )}
                           </button>
+                        ) : isToday ? (
+                          <div className="flex h-full w-full items-center justify-center rounded-[14px] border border-sky-300/50 bg-sky-400/10">
+                            <span className="h-1.5 w-1.5 rounded-full bg-sky-300" />
+                          </div>
                         ) : isPastMonth || isPastDayInCurrentMonth ? (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <div className="w-2.5 h-2.5 rounded-full bg-slate-700/80 border border-slate-600/50 shadow-inner" />
+                          <div className="flex h-full w-full items-center justify-center">
+                            <span className="h-1 w-1 rounded-full bg-white/20" />
                           </div>
                         ) : (
-                          <div className="w-full h-full rounded-xl sm:rounded-2xl bg-slate-950/60 border border-slate-800/80 shadow-inner" />
+                          <div className="h-full w-full rounded-[14px] border border-white/[0.05] bg-white/[0.02]" />
                         )}
                       </div>
                     );
@@ -413,52 +472,31 @@ export default function CalendarTimeline({
                 </div>
               </div>
 
-              {/* GARIS ROLLER COASTER 360° ANTAR BULAN */}
+              {/* GARIS ROLLER COASTER 360° ANTAR BULAN — VERSI GLOW KACA */}
               {monthIndex < timelineMonths.length - 1 && (
-                <div className="w-full flex justify-center py-0 relative h-10">
-                  {monthIndex % 3 === 0 ? (
-                    <svg
-                      className="w-15 h-15 text-sky-600/80 overflow-visible"
-                      viewBox="0 0 80 100"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeDasharray="5 4"
-                    >
-                      <path
-                        d="M40 0 C40 15, 65 15, 65 35 C65 55, 15 55, 15 35 C15 15, 40 25, 40 80"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  ) : monthIndex % 3 === 1 ? (
-                    <svg
-                      className="w-15 h-15 text-sky-600/80 overflow-visible"
-                      viewBox="0 0 80 100"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeDasharray="4 4"
-                    >
-                      <path
-                        d="M40 0 C40 15, 15 15, 15 35 C15 55, 65 55, 65 35 C65 15, 40 25, 40 80"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="w-15 h-15 text-sky-600/80 overflow-visible"
-                      viewBox="0 0 80 100"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeDasharray="6 3"
-                    >
-                      <path
-                        d="M40 0 C 70 20, 10 40, 40 40 C 70 40, 10 60, 40 80"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  )}
+                <div
+                  className="relative flex h-12 w-full items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <svg
+                    className="h-16 w-16 overflow-visible"
+                    viewBox="0 0 80 100"
+                    fill="none"
+                  >
+                    <path
+                      d={coaster.d}
+                      className="stroke-sky-400/20"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d={coaster.d}
+                      className="stroke-sky-300/85"
+                      strokeWidth="2.4"
+                      strokeDasharray={coaster.dash}
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </div>
               )}
             </div>
@@ -474,22 +512,23 @@ export default function CalendarTimeline({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-[9999] bg-slate-950/95 backdrop-blur-2xl flex flex-col justify-between p-4 overflow-hidden"
+              className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-hidden bg-[#02040c]/95 p-4 backdrop-blur-2xl"
             >
-              <div className="flex items-center justify-between w-full max-w-md mx-auto pt-4 px-2 z-10">
+              <div className="z-10 mx-auto flex w-full max-w-md items-center justify-between gap-2 px-1 pt-3">
                 <button
                   type="button"
                   onClick={() => setActiveMemory(null)}
-                  className="text-white bg-slate-800/80 hover:bg-slate-700 p-3 rounded-full transition shadow-xl border border-slate-700 cursor-pointer"
+                  aria-label="Tutup"
+                  className="on-photo flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
 
-                <div className="text-center">
-                  <p className="text-[11px] text-slate-400 font-semibold">
+                <div className="min-w-0 text-center">
+                  <p className="truncate text-[11px] font-semibold text-sky-200">
                     {activeMemory.location}
                   </p>
-                  <h4 className="text-sm font-bold text-white tracking-wide">
+                  <h4 className="truncate text-sm font-bold tracking-wide text-white">
                     {activeMemory.date}
                   </h4>
                 </div>
@@ -497,14 +536,15 @@ export default function CalendarTimeline({
                 <button
                   type="button"
                   onClick={() => handleDownload(activeMemory.imageUrl)}
-                  className="text-white bg-slate-800/80 hover:bg-slate-700 p-3 rounded-full transition shadow-xl border border-slate-700 cursor-pointer"
+                  aria-label="Simpan ke galeri"
                   title="Simpan ke Galeri"
+                  className="on-photo flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
                 >
-                  <Download className="w-5 h-5 text-sky-400" />
+                  <Download className="h-5 w-5 text-sky-200" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="relative flex-1 flex items-center justify-center p-2 max-w-lg mx-auto w-full">
+              <div className="relative mx-auto flex w-full max-w-lg flex-1 items-center justify-center p-2">
                 <motion.div
                   key={activeMemory.id}
                   initial={{ scale: 0.85, opacity: 0 }}
@@ -515,27 +555,27 @@ export default function CalendarTimeline({
                   dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
                   dragElastic={0.4}
                   onDragEnd={handleDragEnd}
-                  className="relative w-full max-h-[65vh] aspect-square rounded-[36px] overflow-hidden shadow-2xl border border-white/10 flex items-center justify-center bg-black cursor-grab active:cursor-grabbing touch-none"
+                  className="relative flex aspect-square max-h-[65vh] w-full cursor-grab touch-none items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-black shadow-2xl active:cursor-grabbing"
                 >
                   <img
                     src={activeMemory.imageUrl}
                     alt={activeMemory.caption}
-                    className="w-full h-full object-cover pointer-events-none"
+                    className="pointer-events-none h-full w-full object-cover"
                   />
 
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[85%] w-fit bg-black/60 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/10 text-center shadow-lg">
-                    <p className="text-xs text-white font-medium break-words">
+                  <div className="on-photo absolute bottom-4 left-1/2 w-fit max-w-[86%] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center">
+                    <p className="break-words text-xs font-medium text-white">
                       {activeMemory.caption}
                     </p>
                   </div>
                 </motion.div>
               </div>
 
-              <div className="w-full max-w-md mx-auto pb-6 pt-2">
-                <p className="text-[10px] text-slate-400 text-center mb-2 font-semibold">
+              <div className="mx-auto w-full max-w-md pb-5 pt-2">
+                <p className="mb-2 text-center text-[10px] font-semibold text-[var(--ink-muted)]">
                   Geser atau pilih foto lainnya
                 </p>
-                <div className="flex items-center justify-start gap-3 overflow-x-auto no-scrollbar px-2">
+                <div className="no-scrollbar flex items-center justify-start gap-3 overflow-x-auto px-2">
                   {sortedMemories.map((mem) => {
                     const isSelected = mem.id === activeMemory.id;
                     return (
@@ -543,10 +583,11 @@ export default function CalendarTimeline({
                         key={mem.id}
                         type="button"
                         onClick={() => setActiveMemory(mem)}
-                        className={`w-14 h-14 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 shrink-0 border-2 ${
+                        aria-label={`Lihat foto ${mem.date}`}
+                        className={`h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-2xl border-2 transition-all duration-200 ${
                           isSelected
-                            ? "border-sky-400 scale-105 shadow-lg shadow-sky-500/50"
-                            : "border-transparent opacity-60 hover:opacity-100"
+                            ? "scale-105 border-sky-300 shadow-[0_0_0_3px_rgba(56,189,248,0.22)]"
+                            : "border-white/10 opacity-60 hover:opacity-100"
                         }`}
                       >
                         <img
@@ -554,7 +595,7 @@ export default function CalendarTimeline({
                           alt="Thumbnail"
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover"
+                          className="h-full w-full object-cover"
                         />
                       </button>
                     );

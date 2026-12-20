@@ -11,8 +11,7 @@ interface RelationshipDuration {
 }
 
 const RELATIONSHIP_START = { year: 2022, month: 1, day: 17 }; // 17 Februari 2022 (bulan mulai 0)
-const BGM_URL =
-  "https://raw.githubusercontent.com/arifrhmn2304/couple-memory-arip-arel/main/our-song.mp3";
+const BGM_URL = "/our-song.mp3";
 
 function calculateRelationshipDuration(today: Date): RelationshipDuration {
   let years = today.getFullYear() - RELATIONSHIP_START.year;
@@ -35,6 +34,19 @@ function calculateRelationshipDuration(today: Date): RelationshipDuration {
   }
 
   return { years, months, days };
+}
+
+function StatCell({ value, unit }: { value: number; unit: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-1 py-0.5">
+      <span className="text-xl font-extrabold leading-none tracking-tight text-white tabular-nums">
+        {value}
+      </span>
+      <span className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+        {unit}
+      </span>
+    </div>
+  );
 }
 
 export default function DashboardHeader() {
@@ -101,84 +113,81 @@ export default function DashboardHeader() {
   };
 
   return (
-    <header className="w-full pt-4 pb-3">
-      <div className="w-full bg-slate-900/90 backdrop-blur-2xl rounded-3xl p-4 border border-sky-500/20 shadow-2xl shadow-sky-950/50 relative overflow-hidden flex items-center justify-between">
-        {/* KONTEN UTAMA: COUNTER TAHUN, BULAN, HARI */}
-        <div className="flex items-center gap-3 z-10 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500/20 to-blue-600/10 border border-sky-500/30 flex items-center justify-center shadow-inner shrink-0">
-            <Heart className="w-5 h-5 fill-sky-400 text-sky-400 animate-pulse" />
-          </div>
+    <header className="w-full pb-2 pt-3">
+      <div className="glass-shell specular relative overflow-hidden rounded-[30px] px-4 pb-3.5 pt-4">
+        {/* Cahaya aurora halus di sudut kartu */}
+        <div
+          className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.28),transparent_70%)]"
+          aria-hidden="true"
+        />
 
-          <div className="space-y-0.5 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">
+        {/* BARIS ATAS: IDENTITAS + MUSIK + JAM */}
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-gradient-to-br from-sky-400/30 to-teal-300/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
+              <Heart
+                className="h-[18px] w-[18px] fill-sky-300 text-sky-300"
+                aria-hidden="true"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-extrabold uppercase tracking-[0.26em] text-[var(--ink-soft)]">
                 Our Memories
-              </span>
-              <Sparkles className="w-3 h-3 text-sky-400 shrink-0" />
+              </p>
+              <p className="mt-0.5 flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
+                <Sparkles className="h-3 w-3 text-sky-300" aria-hidden="true" />
+                Sejak 17 Februari 2022
+              </p>
             </div>
+          </div>
 
-            <div className="flex items-baseline flex-wrap gap-x-1.5 text-white min-h-[18px]">
-              {duration ? (
-                <>
-                  {duration.years > 0 && (
-                    <span className="text-xs font-bold">
-                      {duration.years}{" "}
-                      <span className="text-[10px] text-sky-300 font-normal">
-                        Tahun
-                      </span>
-                    </span>
-                  )}
-                  {duration.months > 0 && (
-                    <span className="text-xs font-bold">
-                      {duration.months}{" "}
-                      <span className="text-[10px] text-sky-300 font-normal">
-                        Bulan
-                      </span>
-                    </span>
-                  )}
-                  <span className="text-xs font-bold">
-                    {duration.days}{" "}
-                    <span className="text-[10px] text-sky-300 font-normal">
-                      Hari ✨
-                    </span>
-                  </span>
-                </>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleMusic}
+              aria-label={isPlayingMusic ? "Matikan Musik" : "Putar Musik"}
+              aria-pressed={isPlayingMusic}
+              title={isPlayingMusic ? "Matikan Musik" : "Putar Backsound"}
+              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 ${
+                isPlayingMusic
+                  ? "border-sky-200/60 bg-gradient-to-br from-sky-300 to-teal-300 text-[#041018] shadow-[0_10px_24px_-10px_rgba(56,189,248,0.8)]"
+                  : "border-white/10 bg-white/5 text-sky-300 hover:bg-white/10"
+              }`}
+            >
+              {isPlayingMusic ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <span className="text-[10px] text-slate-500 font-medium">
-                  Menghitung waktu...
-                </span>
+                <Music className="h-4 w-4" aria-hidden="true" />
               )}
+            </button>
+
+            <div
+              className="glass-inset flex h-11 items-center gap-1.5 rounded-full px-3"
+              aria-label={`Jam sekarang ${currentTime}`}
+            >
+              <Clock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              <span className="text-xs font-extrabold tracking-wider text-[var(--ink)] tabular-nums">
+                {currentTime}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* WIDGET KANAN: TOMBOL MUSIK & JAM DIGITAL */}
-        <div className="flex items-center gap-2 z-10 shrink-0">
-          <button
-            type="button"
-            onClick={toggleMusic}
-            className={`p-2 rounded-2xl border transition shadow-sm flex items-center justify-center cursor-pointer ${
-              isPlayingMusic
-                ? "bg-sky-500 text-white border-sky-400 shadow-sky-500/40 animate-pulse"
-                : "bg-sky-950/60 text-sky-400 border-sky-500/30 hover:bg-sky-900/60"
-            }`}
-            title={isPlayingMusic ? "Matikan Musik" : "Putar Backsound"}
-            aria-label={isPlayingMusic ? "Matikan Musik" : "Putar Musik"}
-          >
-            {isPlayingMusic ? (
-              <Volume2 className="w-3.5 h-3.5" />
-            ) : (
-              <Music className="w-3.5 h-3.5" />
-            )}
-          </button>
-
-          <div className="px-3 py-1.5 rounded-2xl bg-sky-950/60 border border-sky-500/30 text-sky-300 text-xs font-black tracking-wider shadow-sm flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-sky-400 animate-pulse" />
-            <span>{currentTime}</span>
-          </div>
+        {/* BARIS BAWAH: COUNTER DURASI (render setelah mount) */}
+        <div className="glass-inset relative z-10 mt-3.5 grid grid-cols-3 divide-x divide-white/[0.07] rounded-2xl px-1 py-2.5">
+          {duration ? (
+            <>
+              <StatCell value={duration.years} unit="Tahun" />
+              <StatCell value={duration.months} unit="Bulan" />
+              <StatCell value={duration.days} unit="Hari" />
+            </>
+          ) : (
+            <div className="col-span-3 flex items-center justify-center gap-2 py-1.5 text-[11px] font-medium text-[var(--ink-muted)]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
+              Menghitung waktu...
+            </div>
+          )}
         </div>
-
-        <div className="absolute right-[-20px] top-[-20px] w-28 h-28 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
       </div>
     </header>
   );

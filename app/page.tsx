@@ -28,7 +28,7 @@ interface DbMemoryRow {
 }
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState("feed");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [memories, setMemories] = useState<MemoryItem[]>([]);
@@ -37,6 +37,11 @@ export default function Home() {
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Setiap pindah tab, halaman selalu mulai dari atas (kecuali kalender yang punya auto-scroll sendiri)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [activeTab]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
