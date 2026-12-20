@@ -1,24 +1,62 @@
 // components/InteractivePickerMap.tsx
 "use client";
 
-import { useState } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { useEffect, useState } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const customPinIcon = L.icon({
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
+const DEFAULT_PADANG = { lat: -0.9471, lng: 100.4172 };
+
+const customPinIcon = L.divIcon({
+  className: "custom-picker-pin",
+  html: `
+    <div style="
+      position: relative;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    ">
+      <div style="
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: rgba(56, 189, 248, 0.35);
+      "></div>
+      <div style="
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #0ea5e9;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.7);
+      "></div>
+    </div>
+  `,
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
 });
 
 interface InteractivePickerMapProps {
   onSelectCoords: (lat: number, lng: number, placeName?: string) => void;
+  initialCoords?: { lat: number; lng: number } | null;
+  initialPlaceName?: string;
 }
 
-function MapClickListener({ onLocationSelect }: { onLocationSelect: (lat: number, lng: number) => void }) {
+function MapClickListener({
+  onLocationSelect,
+}: {
+  onLocationSelect: (lat: number, lng: number) => void;
+}) {
   useMapEvents({
     click(e) {
       onLocationSelect(e.latlng.lat, e.latlng.lng);
@@ -27,12 +65,58 @@ function MapClickListener({ onLocationSelect }: { onLocationSelect: (lat: number
   return null;
 }
 
-export default function InteractivePickerMap({ onSelectCoords }: InteractivePickerMapProps) {
-  const defaultPadang = { lat: -0.9471, lng: 100.4172 };
+function MapViewController({
+  lat,
+  lng,
+}: {
+  lat: number | null;
+  lng: number | null;
+}) {
+  const map = useMap();
 
-  const [placeNameInput, setPlaceNameInput] = useState("");
-  const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number }>(defaultPadang);
-  const [isPinned, setIsPinned] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [map]);
+
+  useEffect(() => {
+    if (lat !== null && lng !== null) {
+      map.flyTo([lat, lng], 15, { duration: 0.6 });
+    }
+  }, [map, lat, lng]);
+
+  return null;
+}
+
+export default function InteractivePickerMap({
+  onSelectCoords,
+  initialCoords = null,
+  initialPlaceName = "",
+}: InteractivePickerMapProps) {
+  const [placeNameInput, setPlaceNameInput] = useState(initialPlaceName);
+  const [pinnedCoords, setPinnedCoords] = useState<{
+    lat: number;
+    lng: number;
+  }>(initialCoords ?? DEFAULT_PADANG);
+  const [isPinned, setIsPinned] = useState(Boolean(initialCoords));
+
+  const initLat = initialCoords?.lat ?? null;
+  const initLng = initialCoords?.lng ?? null;
+
+  useEffect(() => {
+    if (initLat !== null && initLng !== null) {
+      setPinnedCoords({ lat: initLat, lng: initLng });
+      setIsPinned(true);
+    }
+  }, [initLat, initLng]);
+
+  useEffect(() => {
+    if (initialPlaceName) {
+      setPlaceNameInput(initialPlaceName);
+    }
+  }, [initialPlaceName]);
 
   const handleMapClick = (lat: number, lng: number) => {
     setPinnedCoords({ lat, lng });
@@ -40,16 +124,20 @@ export default function InteractivePickerMap({ onSelectCoords }: InteractivePick
   };
 
   const handleLockLocation = () => {
-    onSelectCoords(pinnedCoords.lat, pinnedCoords.lng, placeNameInput.trim());
+    const trimmed = placeNameInput.trim();
+    onSelectCoords(
+      pinnedCoords.lat,
+      pinnedCoords.lng,
+      trimmed !== "" ? trimmed : undefined
+    );
   };
 
   return (
-    <div className="space-y-2">
-      {/* Input Nama Tempat / Jalan - FIX Kontras Teks Gelap */}
+    <div className="space-y-2 p-2 bg-slate-900/60">
       <div>
         <input
           type="text"
-          placeholder="🔍 Ketik nama jalan/tempat"
+          placeholder="Nama jalan/tempat (opsional)"
           value={placeNameInput}
           onChange={(e) => setPlaceNameInput(e.target.value)}
           className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 bg-slate-950 text-white placeholder:text-slate-400 shadow-inner"
@@ -57,14 +145,13 @@ export default function InteractivePickerMap({ onSelectCoords }: InteractivePick
       </div>
 
       <p className="text-[10px] text-sky-300 font-semibold text-center bg-sky-950/60 py-1 px-2 rounded-lg border border-sky-500/20">
-        👉 Klik di peta HP untuk tancap Pin 📍 presisi!
+        👉 Klik di peta untuk tancap pin 📍 presisi
       </p>
 
-      {/* Container Peta HP */}
       <div className="w-full h-56 rounded-2xl overflow-hidden border border-sky-500/30 relative bg-slate-950 shadow-inner z-0">
         <MapContainer
-          center={[defaultPadang.lat, defaultPadang.lng]}
-          zoom={14}
+          center={[pinnedCoords.lat, pinnedCoords.lng]}
+          zoom={initialCoords ? 15 : 14}
           scrollWheelZoom={true}
           style={{ height: "100%", width: "100%" }}
         >
@@ -72,8 +159,9 @@ export default function InteractivePickerMap({ onSelectCoords }: InteractivePick
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+          <MapViewController lat={initLat} lng={initLng} />
           <MapClickListener onLocationSelect={handleMapClick} />
-          
+
           {isPinned && (
             <Marker
               position={[pinnedCoords.lat, pinnedCoords.lng]}
@@ -82,16 +170,14 @@ export default function InteractivePickerMap({ onSelectCoords }: InteractivePick
           )}
         </MapContainer>
 
-        {/* Realtime Info Bar */}
-        <div className="absolute top-2 left-2 right-2 z-[400] bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-xl border border-sky-500/30 text-center shadow-md">
+        <div className="absolute top-2 left-2 right-2 z-[400] bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-xl border border-sky-500/30 text-center shadow-md pointer-events-none">
           <p className="text-[10px] text-sky-300 font-bold">
             {isPinned
-              ? `📍 Pin Terpasang: ${pinnedCoords.lat.toFixed(4)}, ${pinnedCoords.lng.toFixed(4)}`
+              ? `📍 Pin: ${pinnedCoords.lat.toFixed(4)}, ${pinnedCoords.lng.toFixed(4)}`
               : "👇 Sentuh di peta untuk pasang pin"}
           </p>
         </div>
 
-        {/* Tombol Kunci Posisi */}
         <div className="absolute bottom-2 left-2 right-2 z-[400]">
           <button
             type="button"

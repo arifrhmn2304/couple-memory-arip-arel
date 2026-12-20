@@ -1,7 +1,7 @@
 // app/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import DashboardHeader from "@/components/DashboardHeader";
 import MemoryFeed from "@/components/MemoryFeed";
@@ -13,6 +13,19 @@ import CalendarTimeline from "@/components/CalendarTimeLine";
 import CameraHome from "@/components/CameraHome";
 import { MemoryItem } from "@/components/AddMemoryModal";
 import { supabase } from "@/lib/supabase";
+import { deleteMemoryImage } from "@/lib/imageUpload";
+
+interface DbMemoryRow {
+  id: string;
+  author: string;
+  avatar: string;
+  date: string;
+  location: string;
+  image_url: string;
+  caption: string;
+  lat: number | null;
+  lng: number | null;
+}
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("home");
@@ -22,20 +35,32 @@ export default function Home() {
   const [bucketItems, setBucketItems] = useState<BucketItem[]>([]);
   const [isAppReady, setIsAppReady] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchAllData = async () => {
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3000);
+  }, []);
+
+  const fetchAllData = useCallback(async () => {
     try {
-      const { data: memData } = await supabase
-        .from("memories")
-        .select("*")
-        .order("created_at", { ascending: false });
-      
-      if (memData) {
-        const formattedMemories: MemoryItem[] = memData.map((m: any) => ({
+      const [memRes, bucketRes] = await Promise.all([
+        supabase
+          .from("memories")
+          .select("id, author, avatar, date, location, image_url, caption, lat, lng, created_at")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("bucket_list")
+          .select("id, title, category, completed, created_at")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (memRes.error) {
+        console.error("Gagal memuat memories:", memRes.error.message);
+      } else if (memRes.data) {
+        const formattedMemories: MemoryItem[] = (memRes.data as DbMemoryRow[]).map((m) => ({
           id: m.id,
           author: m.author,
           avatar: m.avatar,
@@ -43,61 +68,78 @@ export default function Home() {
           location: m.location,
           imageUrl: m.image_url,
           caption: m.caption,
-          lat: m.lat,
-          lng: m.lng,
+          lat: m.lat ?? undefined,
+          lng: m.lng ?? undefined,
         }));
         setMemories(formattedMemories);
       }
 
-      const { data: bucketData } = await supabase
-        .from("bucket_list")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (bucketData) {
-        setBucketItems(bucketData);
+      if (bucketRes.error) {
+        console.error("Gagal memuat bucket_list:", bucketRes.error.message);
+      } else if (bucketRes.data) {
+        setBucketItems(bucketRes.data as BucketItem[]);
       }
     } catch (err) {
       console.error("Gagal sinkronisasi data:", err);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // Bersihkan localStorage yang kepenuhan jika ada
     try {
       window.localStorage.removeItem("our_memories_cache");
-    } catch (e) {
+      window.localStorage.removeItem("our_bucket_cache");
+    } catch {
       // ignore
     }
 
-    fetchAllData().finally(() => {
-      setTimeout(() => {
+    let finished = false;
+    const finishLoading = () => {
+      if (!finished) {
+        finished = true;
         setIsAppReady(true);
-      }, 600);
+      }
+    };
+
+    // Batas tunggu maksimal 2 detik biar splash screen nggak nyangkut kalau jaringan lambat
+    const safetyTimer = setTimeout(finishLoading, 2000);
+
+    fetchAllData().finally(() => {
+      clearTimeout(safetyTimer);
+      finishLoading();
     });
+
+    const scheduleRefresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        fetchAllData();
+      }, 250);
+    };
 
     const channel = supabase
       .channel("schema-db-changes")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "memories" },
-        () => { fetchAllData(); }
+        scheduleRefresh
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "bucket_list" },
-        () => { fetchAllData(); }
+        scheduleRefresh
       )
       .subscribe();
 
     return () => {
+      finished = true;
+      clearTimeout(safetyTimer);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchAllData]);
 
-  const handleAddMemory = async (newMemory: MemoryItem) => {
+  const handleAddMemory = async (newMemory: MemoryItem): Promise<boolean> => {
     setMemories((prev) => [newMemory, ...prev]);
-    showToast("✨ Memory indah kalian berhasil disimpan!");
 
     const { error } = await supabase.from("memories").insert([
       {
@@ -108,31 +150,43 @@ export default function Home() {
         location: newMemory.location,
         image_url: newMemory.imageUrl,
         caption: newMemory.caption,
-        lat: newMemory.lat,
-        lng: newMemory.lng,
+        lat: newMemory.lat ?? null,
+        lng: newMemory.lng ?? null,
       },
     ]);
 
     if (error) {
+      setMemories((prev) => prev.filter((item) => item.id !== newMemory.id));
       showToast("⚠️ Gagal menyimpan ke server.");
-    } else {
-      fetchAllData();
+      return false;
     }
+
+    showToast("✨ Memory indah kalian berhasil disimpan!");
+    return true;
   };
 
   const handleDeleteMemory = async (id: string) => {
+    const target = memories.find((item) => item.id === id);
     setMemories((prev) => prev.filter((item) => item.id !== id));
-    showToast("🗑️ Kenangan berhasil dihapus!");
 
-    await supabase.from("memories").delete().eq("id", id);
-    fetchAllData();
+    const { error } = await supabase.from("memories").delete().eq("id", id);
+
+    if (error) {
+      if (target) {
+        setMemories((prev) => (prev.some((m) => m.id === id) ? prev : [target, ...prev]));
+      }
+      showToast("⚠️ Gagal menghapus kenangan dari server.");
+      return;
+    }
+
+    await deleteMemoryImage(target?.imageUrl);
+    showToast("🗑️ Kenangan berhasil dihapus!");
   };
 
   const handleAddItem = async (newItem: BucketItem) => {
     setBucketItems((prev) => [newItem, ...prev]);
-    showToast("🎯 Impian baru berhasil ditambahkan!");
 
-    await supabase.from("bucket_list").insert([
+    const { error } = await supabase.from("bucket_list").insert([
       {
         id: newItem.id,
         title: newItem.title,
@@ -140,7 +194,14 @@ export default function Home() {
         completed: newItem.completed,
       },
     ]);
-    fetchAllData();
+
+    if (error) {
+      setBucketItems((prev) => prev.filter((item) => item.id !== newItem.id));
+      showToast("⚠️ Gagal menyimpan impian ke server.");
+      return;
+    }
+
+    showToast("🎯 Impian baru berhasil ditambahkan!");
   };
 
   const handleToggleItem = async (id: string) => {
@@ -155,78 +216,102 @@ export default function Home() {
       )
     );
 
-    await supabase
+    const { error } = await supabase
       .from("bucket_list")
       .update({ completed: updatedStatus })
       .eq("id", id);
+
+    if (error) {
+      setBucketItems((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, completed: targetItem.completed } : item
+        )
+      );
+      showToast("⚠️ Gagal memperbarui status impian.");
+    }
   };
 
   const handleDeleteItem = async (id: string) => {
+    const target = bucketItems.find((item) => item.id === id);
     setBucketItems((prev) => prev.filter((item) => item.id !== id));
-    showToast("🗑️ Impian berhasil dihapus!");
 
-    await supabase.from("bucket_list").delete().eq("id", id);
-    fetchAllData();
+    const { error } = await supabase.from("bucket_list").delete().eq("id", id);
+
+    if (error) {
+      if (target) {
+        setBucketItems((prev) => (prev.some((i) => i.id === id) ? prev : [target, ...prev]));
+      }
+      showToast("⚠️ Gagal menghapus impian dari server.");
+      return;
+    }
+
+    showToast("🗑️ Impian berhasil dihapus!");
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white relative overflow-x-hidden select-none flex flex-col items-center">
-      
-      {/* SPLASH SCREEN / ANIMASI PEMBUKA DENGAN LOGO KUSTOM */}
+    <main className="relative z-10 flex min-h-screen flex-col items-center overflow-x-hidden text-[var(--ink)]">
+      {/* SPLASH SCREEN / ANIMASI PEMBUKA */}
       <AnimatePresence>
         {!isAppReady && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-            className="fixed inset-0 z-[99999] bg-slate-950 flex flex-col items-center justify-center p-6 select-none"
+            transition={{ duration: 0.35, ease: "easeInOut" }}
+            className="splash-backdrop fixed inset-0 z-[99999] flex select-none flex-col items-center justify-center p-6"
           >
-            <div className="relative flex flex-col items-center space-y-5">
-              <div className="absolute w-28 h-28 bg-sky-500/25 rounded-full blur-2xl animate-pulse" />
-              
+            <div className="relative flex flex-col items-center gap-6">
+              <div
+                className="loading-orb absolute h-36 w-36 rounded-full animate-pulse-zoom"
+                aria-hidden="true"
+              />
+
               <motion.div
-                animate={{ scale: [1, 1.1, 1], rotate: [0, 3, -3, 0] }}
-                transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-                className="relative z-10 w-24 h-24 rounded-[32px] overflow-hidden shadow-2xl shadow-sky-950 border border-sky-500/30 flex items-center justify-center bg-slate-900"
+                animate={{ scale: [1, 1.06, 1], rotate: [0, 2, -2, 0] }}
+                transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+                className="glass-elevated specular relative z-10 h-24 w-24 overflow-hidden rounded-[30px] p-1.5"
               >
-                <img
-                  src="/icon-512.png"
-                  alt="Our Memories Logo"
-                  className="w-full h-full object-cover"
-                />
+                <div className="h-full w-full overflow-hidden rounded-[24px] bg-[#0b1220]">
+                  <img
+                    src="/icon-512.png"
+                    alt="Our Memories Logo"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               </motion.div>
 
-              <div className="text-center space-y-1.5 z-10">
-                <h1 className="text-base font-black tracking-widest text-white">OUR MEMORIES</h1>
-                <p className="text-[11px] text-sky-400 font-medium tracking-[0.2em] uppercase animate-pulse">
+              <div className="z-10 space-y-2 text-center">
+                <h1 className="text-aurora text-[13px] font-extrabold uppercase tracking-[0.42em]">
+                  Our Memories
+                </h1>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--ink-muted)]">
                   Loading Our Story...
                 </p>
+                <div className="mx-auto mt-3 h-[3px] w-28 overflow-hidden rounded-full bg-white/10">
+                  <span className="splash-progress block h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-300 to-transparent" />
+                </div>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="fixed top-[-100px] left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-sky-500/10 blur-[120px] pointer-events-none rounded-full z-0" />
-      <div className="fixed bottom-[-50px] right-[-50px] w-[300px] h-[300px] bg-blue-600/10 blur-[100px] pointer-events-none rounded-full z-0" />
-
       <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
 
-      <div className="relative z-10 w-full max-w-md mx-auto flex flex-col min-h-screen px-4 pb-28">
+      <div className="pb-nav-safe relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col px-4">
         <DashboardHeader />
 
-        <div className="w-full flex-1 mt-2 flex flex-col">
+        <div className="mt-2 flex w-full flex-1 flex-col">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 15, scale: 0.98 }}
+              initial={{ opacity: 0, y: 12, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -15, scale: 0.98 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="w-full flex-1 flex flex-col"
+              exit={{ opacity: 0, y: -12, scale: 0.985 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="flex w-full flex-1 flex-col"
             >
               {activeTab === "home" && (
-                <div className="w-full flex-1 flex flex-col justify-center items-center my-auto">
+                <div className="my-auto flex w-full flex-1 flex-col items-center justify-center">
                   <CameraHome
                     memories={memories}
                     onAddMemory={handleAddMemory}
@@ -243,10 +328,10 @@ export default function Home() {
                   onShowToast={showToast}
                 />
               )}
-              
+
               {activeTab === "calendar" && (
-                <CalendarTimeline 
-                  memories={memories} 
+                <CalendarTimeline
+                  memories={memories}
                   onShowToast={showToast}
                 />
               )}
